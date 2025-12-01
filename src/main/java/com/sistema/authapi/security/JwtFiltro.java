@@ -11,23 +11,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.List;
 
 @Component
 public class JwtFiltro extends OncePerRequestFilter {
 
     private final JwtServico jwtServico;
-
-    // ROTAS LIBERADAS (SEM TOKEN)
-    private static final List<String> WHITELIST = List.of(
-            "/auth",
-            "/auth/",
-            "/auth/login",
-            "/auth/cadastrar",
-            "/swagger-ui",
-            "/swagger-ui/",
-            "/v3/api-docs"
-    );
 
     public JwtFiltro(JwtServico jwtServico) {
         this.jwtServico = jwtServico;
@@ -40,40 +28,54 @@ public class JwtFiltro extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         String path = request.getRequestURI();
+        String method = request.getMethod();
 
-        // Swagger + Cadastro/Login = LIBERADO
-        if (WHITELIST.stream().anyMatch(path::startsWith)) {
+        // cadastros normais (portal) não precisam token
+        if (path.equals("/auth/cadastrar") && method.equalsIgnoreCase("POST")) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        // Verificar Header Authorization
+        // login também não precisa
+        if (path.equals("/auth/login") && method.equalsIgnoreCase("POST")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        // criação vinda da gate (nome + email)
+        // rota sem token
+        if (path.startsWith("/usuarios") && method.equalsIgnoreCase("POST")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        // a partir daqui tudo precisa token
         String header = request.getHeader("Authorization");
 
+        // se não mandou bearer, bloqueia
         if (header == null || !header.startsWith("Bearer ")) {
-            // nenhuma autenticação configurada
-            filterChain.doFilter(request, response);
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }
 
-        // Extrai token JWT
+        // pega o token e valida
         String token = header.substring(7);
         String email = jwtServico.validarToken(token);
 
-        if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-
-            UsernamePasswordAuthenticationToken auth =
-                    new UsernamePasswordAuthenticationToken(
-                            email,
-                            null,
-                            null
-                    );
-
-            auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
-            SecurityContextHolder.getContext().setAuthentication(auth);
+        // token inválido ou expirado
+        if (email == null) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            return;
         }
 
+        // aqui cria a autenticação no contexto
+        UsernamePasswordAuthenticationToken auth =
+                new UsernamePasswordAuthenticationToken(email, null, null);
+
+        auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+        SecurityContextHolder.getContext().setAuthentication(auth);
+
+        // segue request normalmente
         filterChain.doFilter(request, response);
     }
 }

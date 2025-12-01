@@ -9,6 +9,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.http.HttpMethod;
 
 @Configuration
 @RequiredArgsConstructor
@@ -20,24 +21,23 @@ public class SegurancaConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
         http
-                // API REST NÃO USA SESSION
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sess ->
                         sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
-                        // ROTAS LIBERADAS
-                        .requestMatchers(
-                                "/auth/**",               // cadastro e login
-                                "/v3/api-docs/**",        // swagger json
-                                "/swagger-ui/**",         // ui
-                                "/swagger-ui.html"        // raiz swagger
-                        ).permitAll()
 
-                        // RESTANTE PRECISA TOKEN
+                        .requestMatchers("/auth/cadastrar").permitAll()
+                        .requestMatchers("/auth/login").permitAll()
+
+                        .requestMatchers(HttpMethod.POST, "/usuarios").permitAll()
+
+                        .requestMatchers("/v3/api-docs/**").permitAll()
+                        .requestMatchers("/swagger-ui/**").permitAll()
+                        .requestMatchers("/swagger-ui.html").permitAll()
+
                         .anyRequest().authenticated()
                 )
-                // JWT ENTRA ANTES DO FILTRO PADRÃO
                 .addFilterBefore(jwtFiltro, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

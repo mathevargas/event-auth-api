@@ -9,5 +9,5 @@ public interface UsuarioService {
 
     UsuarioResponse buscarPorId(Long id);
 
-    UsuarioResponse completarCadastro(Long id, String nome);
+    UsuarioResponse completarCadastro(Long id, String nome, String senha);
 }

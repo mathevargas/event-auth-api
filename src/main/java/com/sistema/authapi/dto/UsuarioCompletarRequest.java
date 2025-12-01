@@ -5,4 +5,5 @@ import lombok.Data;
 @Data
 public class UsuarioCompletarRequest {
     private String nome;
+    private String senha;
 }

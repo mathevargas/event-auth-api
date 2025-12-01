@@ -30,10 +30,9 @@ public class AutenticacaoServiceImpl implements AutenticacaoService {
         }
 
         Usuario usuario = new Usuario(
-                null,
                 requisicao.getNome(),
                 requisicao.getEmail(),
-                passwordEncoder.encode(requisicao.getSenha())
+                requisicao.getSenha() != null ? passwordEncoder.encode(requisicao.getSenha()) : null
         );
 
         usuarioRepository.save(usuario);

@@ -30,6 +30,12 @@ public class UsuarioController {
             @PathVariable Long id,
             @RequestBody UsuarioCompletarRequest request
     ) {
-        return ResponseEntity.ok(usuarioService.completarCadastro(id, request.getNome()));
+        return ResponseEntity.ok(
+                usuarioService.completarCadastro(
+                        id,
+                        request.getNome(),
+                        request.getSenha()
+                )
+        );
     }
 }

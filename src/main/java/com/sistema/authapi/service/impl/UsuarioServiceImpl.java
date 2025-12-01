@@ -25,11 +25,11 @@ public class UsuarioServiceImpl implements UsuarioService {
             throw new ApiException("E-mail já cadastrado.", HttpStatus.BAD_REQUEST);
         }
 
-        // Cria com o construtor novo da entidade
+        // cria com o construtor novo da entidade
         Usuario usuario = new Usuario(
                 request.getNome(),
                 request.getEmail(),
-                passwordEncoder.encode(request.getSenha())
+                request.getSenha() != null ? passwordEncoder.encode(request.getSenha()) : null
         );
 
         Usuario salvo = usuarioRepository.save(usuario);
@@ -55,12 +55,26 @@ public class UsuarioServiceImpl implements UsuarioService {
     }
 
     @Override
-    public UsuarioResponse completarCadastro(Long id, String nome) {
+    public UsuarioResponse completarCadastro(Long id, String nome, String senha) {
 
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new ApiException("Usuário não encontrado.", HttpStatus.NOT_FOUND));
 
-        usuario.setNome(nome);
+        if (nome != null && !nome.isBlank()) {
+            usuario.setNome(nome);
+        }
+
+        if (senha != null && !senha.isBlank()) {
+
+            if (usuario.getSenha() != null && !usuario.getSenha().isBlank()) {
+                throw new ApiException(
+                        "Usuário já possui senha. Use o endpoint de alteração de senha.",
+                        HttpStatus.BAD_REQUEST
+                );
+            }
+
+            usuario.setSenha(passwordEncoder.encode(senha));
+        }
 
         Usuario atualizado = usuarioRepository.save(usuario);
 
