@@ -49,12 +49,21 @@ public class JwtFiltro extends OncePerRequestFilter {
             return;
         }
 
+        // *** SWAGGER LIBERADO ***
+        // sem isso swagger quebra pq ele carrega HTML, JS, CSS e configs
+        if (path.startsWith("/swagger-ui")
+                || path.startsWith("/v3/api-docs")
+                || path.equals("/swagger-ui.html")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
         // a partir daqui tudo precisa token
         String header = request.getHeader("Authorization");
 
-        // se não mandou bearer, bloqueia
+        // se não mandou bearer, deixa seguir para o security bloquear
         if (header == null || !header.startsWith("Bearer ")) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            filterChain.doFilter(request, response);
             return;
         }
 
@@ -64,7 +73,7 @@ public class JwtFiltro extends OncePerRequestFilter {
 
         // token inválido ou expirado
         if (email == null) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            filterChain.doFilter(request, response);
             return;
         }
 
