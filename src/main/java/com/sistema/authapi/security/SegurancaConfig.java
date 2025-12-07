@@ -22,11 +22,13 @@ public class SegurancaConfig {
 
         http
                 .csrf(csrf -> csrf.disable())
+                .cors(cors -> {}) // ⬅️ OBRIGATÓRIO PARA PERMITIR O FRONT-END (5500)
+
                 .sessionManagement(sess ->
                         sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
-                .authorizeHttpRequests(auth -> auth
 
+                .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/cadastrar").permitAll()
                         .requestMatchers("/auth/login").permitAll()
 
@@ -38,6 +40,7 @@ public class SegurancaConfig {
 
                         .anyRequest().authenticated()
                 )
+
                 .addFilterBefore(jwtFiltro, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

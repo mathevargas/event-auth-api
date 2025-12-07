@@ -29,10 +29,15 @@ public class AutenticacaoServiceImpl implements AutenticacaoService {
             throw new ApiException("E-mail já está cadastrado.", HttpStatus.BAD_REQUEST);
         }
 
+        // 🚨 Senha obrigatória somente no cadastro via Portal (/auth/cadastrar)
+        if (requisicao.getSenha() == null || requisicao.getSenha().isBlank()) {
+            throw new ApiException("Senha é obrigatória para este tipo de cadastro.", HttpStatus.BAD_REQUEST);
+        }
+
         Usuario usuario = new Usuario(
                 requisicao.getNome(),
                 requisicao.getEmail(),
-                requisicao.getSenha() != null ? passwordEncoder.encode(requisicao.getSenha()) : null
+                passwordEncoder.encode(requisicao.getSenha())
         );
 
         usuarioRepository.save(usuario);
