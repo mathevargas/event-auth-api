@@ -25,7 +25,6 @@ public class UsuarioServiceImpl implements UsuarioService {
             throw new ApiException("E-mail já cadastrado.", HttpStatus.BAD_REQUEST);
         }
 
-        // cria com o construtor novo da entidade
         Usuario usuario = new Usuario(
                 request.getNome(),
                 request.getEmail(),
@@ -39,6 +38,22 @@ public class UsuarioServiceImpl implements UsuarioService {
                 salvo.getNome(),
                 salvo.getEmail()
         );
+    }
+
+    @Override
+    public void criarUsuarioOffline(UsuarioCriacaoRequest request) {
+
+        if (usuarioRepository.existsByEmail(request.getEmail())) {
+            return;
+        }
+
+        Usuario usuario = new Usuario(
+                request.getNome(),
+                request.getEmail(),
+                passwordEncoder.encode("offline")
+        );
+
+        usuarioRepository.save(usuario);
     }
 
     @Override

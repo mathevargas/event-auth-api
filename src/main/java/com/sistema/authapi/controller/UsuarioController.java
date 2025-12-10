@@ -20,6 +20,12 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioService.criarUsuario(request));
     }
 
+    @PostMapping("/offline")
+    public ResponseEntity<Void> cadastrarOffline(@RequestBody UsuarioCriacaoRequest request) {
+        usuarioService.criarUsuarioOffline(request);
+        return ResponseEntity.ok().build();
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<UsuarioResponse> buscar(@PathVariable Long id) {
         return ResponseEntity.ok(usuarioService.buscarPorId(id));

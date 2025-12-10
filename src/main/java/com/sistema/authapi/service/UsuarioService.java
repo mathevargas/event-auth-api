@@ -7,6 +7,8 @@ public interface UsuarioService {
 
     UsuarioResponse criarUsuario(UsuarioCriacaoRequest request);
 
+    void criarUsuarioOffline(UsuarioCriacaoRequest request);
+
     UsuarioResponse buscarPorId(Long id);
 
     UsuarioResponse completarCadastro(Long id, String nome, String senha);

@@ -57,6 +57,12 @@ public class AutenticacaoServiceImpl implements AutenticacaoService {
 
         String token = jwtServico.gerarToken(usuario.getEmail());
 
-        return new LoginResposta(token);
+        // AQUI ESTÁ A MUDANÇA: Retornar o objeto completo
+        return new LoginResposta(
+                token,
+                usuario.getId(),
+                usuario.getNome(),
+                usuario.getEmail()
+        );
     }
 }

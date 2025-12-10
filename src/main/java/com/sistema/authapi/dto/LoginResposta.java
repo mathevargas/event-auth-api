@@ -9,4 +9,7 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public class LoginResposta {
     private String token;
+    private Long id;       // Adicionado
+    private String nome;   // Adicionado
+    private String email;  // Adicionado
 }
