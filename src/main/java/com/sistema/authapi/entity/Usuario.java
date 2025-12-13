@@ -22,6 +22,11 @@ public class Usuario {
     @Column(nullable = true)
     private String senha;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Perfil perfil = Perfil.USER;
+
+
     // Construtor customizado usado no cadastro
     public Usuario(String nome, String email, String senha) {
         this.nome = nome;

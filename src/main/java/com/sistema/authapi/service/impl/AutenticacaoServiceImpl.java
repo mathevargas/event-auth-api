@@ -4,6 +4,7 @@ import com.sistema.authapi.dto.CadastroRequisicao;
 import com.sistema.authapi.dto.CadastroResposta;
 import com.sistema.authapi.dto.LoginRequisicao;
 import com.sistema.authapi.dto.LoginResposta;
+import com.sistema.authapi.dto.AtivarRequisicao;
 import com.sistema.authapi.entity.Usuario;
 import com.sistema.authapi.exception.ApiException;
 import com.sistema.authapi.repository.UsuarioRepository;
@@ -51,11 +52,15 @@ public class AutenticacaoServiceImpl implements AutenticacaoService {
         var usuario = usuarioRepository.findByEmail(requisicao.getEmail())
                 .orElseThrow(() -> new ApiException("Usuário não encontrado.", HttpStatus.UNAUTHORIZED));
 
+        if (usuario.getSenha() == null || usuario.getSenha().isBlank()) {
+            throw new ApiException("Conta ainda não ativada. Complete o cadastro.", HttpStatus.FORBIDDEN);
+        }
+
         if (!passwordEncoder.matches(requisicao.getSenha(), usuario.getSenha())) {
             throw new ApiException("Senha incorreta.", HttpStatus.UNAUTHORIZED);
         }
 
-        String token = jwtServico.gerarToken(usuario.getEmail());
+        String token = jwtServico.gerarToken(usuario.getEmail(), usuario.getPerfil().name());
 
         // AQUI ESTÁ A MUDANÇA: Retornar o objeto completo
         return new LoginResposta(
@@ -65,4 +70,46 @@ public class AutenticacaoServiceImpl implements AutenticacaoService {
                 usuario.getEmail()
         );
     }
+
+
+@Override
+public LoginResposta ativar(AtivarRequisicao requisicao) {
+
+    if (requisicao.getEmail() == null || requisicao.getEmail().isBlank()) {
+        throw new ApiException("E-mail é obrigatório.", HttpStatus.BAD_REQUEST);
+    }
+    if (requisicao.getSenha() == null || requisicao.getSenha().isBlank()) {
+        throw new ApiException("Senha é obrigatória para ativação.", HttpStatus.BAD_REQUEST);
+    }
+
+    Usuario usuario = usuarioRepository.findByEmail(requisicao.getEmail())
+            .orElseThrow(() -> new ApiException("Usuário não encontrado.", HttpStatus.NOT_FOUND));
+
+    if (usuario.getSenha() != null && !usuario.getSenha().isBlank()) {
+        throw new ApiException("Conta já está ativada. Faça login normalmente.", HttpStatus.BAD_REQUEST);
+    }
+
+    if (requisicao.getNome() != null && !requisicao.getNome().isBlank()) {
+        usuario.setNome(requisicao.getNome());
+    }
+
+    usuario.setSenha(passwordEncoder.encode(requisicao.getSenha()));
+
+    // garante role default
+    if (usuario.getPerfil() == null) {
+        usuario.setPerfil(com.sistema.authapi.entity.Perfil.USER);
+    }
+
+    Usuario atualizado = usuarioRepository.save(usuario);
+
+    String token = jwtServico.gerarToken(atualizado.getEmail(), atualizado.getPerfil().name());
+
+    return new LoginResposta(
+            token,
+            atualizado.getId(),
+            atualizado.getNome(),
+            atualizado.getEmail()
+    );
+}
+
 }

@@ -23,13 +23,34 @@ public class JwtServico {
     }
 
     public String gerarToken(String email) {
+        return gerarToken(email, "USER");
+    }
+
+    public String gerarToken(String email, String role) {
         return Jwts.builder()
                 .setSubject(email)
+                .claim("role", role)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
+
+    
+
+public String extrairRole(String token) {
+    try {
+        Object r = Jwts.parserBuilder()
+                .setSigningKey(getSigningKey())
+                .build()
+                .parseClaimsJws(token)
+                .getBody()
+                .get("role");
+        return r != null ? r.toString() : "USER";
+    } catch (Exception e) {
+        return null;
+    }
+}
 
     public String validarToken(String token) {
         try {

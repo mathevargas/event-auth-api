@@ -1,308 +1,311 @@
-AUTH API — Serviço de Autenticação (Spring Boot + PostgreSQL + JWT)
+AUTH API — Serviço de Autenticação e Usuários (JWT) — Java + Spring Boot + PostgreSQL
 
-Este microserviço é responsável por cadastro de usuários, login, autenticação via token JWT, e consulta de perfis.
-Faz parte da arquitetura de microserviços do Sistema de Eventos.
+Este microserviço é responsável por cadastro, login, emissão/validação de JWT, e gestão de usuários (consulta e completar cadastro).
+Ele é a fonte oficial de autenticação do Sistema de Eventos e é consumido pelo Portal Web e pelas demais APIs (Events / Certificates).
 
-1. Objetivo
+1) Objetivo
 
-Gerenciar a autenticação centralizada do sistema:
+Centralizar autenticação e usuários do sistema:
 
-Registro de novos usuários
+Cadastro de usuário (com senha)
 
-Login com validação de senha
+Login com validação de senha (BCrypt)
 
-Geração de token JWT
+Geração de token JWT (Bearer)
 
-Proteção de rotas com Spring Security
+Proteção de rotas com Spring Security (stateless)
 
-Consulta e complementação de dados de usuários
+Consultas de usuários (por id e por e-mail)
 
-Integração com demais APIs (Gate / Certificados / Eventos)
+Completar cadastro (usuário criado sem senha em algum fluxo anterior)
 
-2. Tecnologias Utilizadas
-   Tecnologia	Finalidade
-   Java 21	Linguagem
-   Spring Boot	Backend REST
-   Spring Security	Autenticação e autorização
-   JPA / Hibernate	ORM
-   PostgreSQL	Banco de dados
-   JWT (jjwt)	Token e validação
-   Lombok	Reduz código boilerplate
-   Swagger	Documentação de API
-3. Estrutura do Projeto
-   src/main/java/com/sistema/authapi
-   ├─ config
-   │   ├─ ConfiguracaoSenha
-   │   └─ WebMvcConfig
-   │
-   ├─ controller
-   │   ├─ AutenticacaoController
-   │   └─ UsuarioController
-   │
-   ├─ dto
-   │   ├─ CadastroRequisicao
-   │   ├─ CadastroResposta
-   │   ├─ LoginRequisicao
-   │   ├─ LoginResposta
-   │   ├─ UsuarioCriacaoRequest
-   │   ├─ UsuarioCompletarRequest
-   │   └─ UsuarioResponse
-   │
-   ├─ entity
-   │   └─ Usuario
-   │
-   ├─ exception
-   │   ├─ ApiException
-   │   ├─ ErroResposta
-   │   └─ GlobalExceptionHandler
-   │
-   ├─ logs
-   │   └─ LogRequisicaoInterceptor
-   │
-   ├─ repository
-   │   └─ UsuarioRepository
-   │
-   ├─ security
-   │   ├─ JwtFiltro
-   │   ├─ JwtServico
-   │   └─ SegurancaConfig
-   │
-   ├─ service
-   │   ├─ AutenticacaoService
-   │   ├─ UsuarioService
-   │   └─ impl
-   │       ├─ AutenticacaoServiceImpl
-   │       └─ UsuarioServiceImpl
-   │
-   └─ AuthApiJavaApplication
+Fornecer papel/perfil (ex.: ADMIN, PORTEIRO, USER) dentro do JWT ou no retorno do login
 
-4. Autenticação
+2) Tecnologias Utilizadas
 
-A autenticação é feita via JWT.
-Após o login o cliente recebe um token:
+Java (JDK 21+ / conforme seu ambiente)
 
-Authorization: Bearer <TOKEN>
+Spring Boot (REST)
 
+Spring Security (autenticação/autorização)
 
-Todas as rotas fora de /auth/** exigem token válido.
+Spring Web
 
-5. Endpoints
-   5.1 Cadastro de Usuário
+Spring Data JPA / Hibernate (ORM)
 
-POST /auth/cadastrar
+PostgreSQL (banco)
 
-Request:
+JWT (ex.: jjwt) — geração/validação do token
 
-{
-"nome": "Usuário Teste",
-"email": "teste@email.com",
-"senha": "123"
-}
+BCrypt (PasswordEncoder) — hash de senha
 
+Lombok — redução de boilerplate
 
-Response:
+Swagger / springdoc-openapi — documentação
 
-{
-"mensagem": "Usuário criado com sucesso!"
-}
+3) Estrutura do Projeto
 
-5.2 Login
+src/main/java/com/sistema/authapi/
 
-POST /auth/login
+config/
 
-Request:
+CorsConfig.java (CORS do portal)
 
-{
-"email": "teste@email.com",
-"senha": "123"
-}
+ConfiguracaoSenha.java (PasswordEncoder)
 
+controller/
 
-Response:
+AutenticacaoController.java
 
-{
-"token": "eyJhbGciOiJIUzI1NiJ9..."
-}
+UsuarioController.java
 
+dto/
 
-Utilize esse token nos endpoints protegidos.
+CadastroRequisicao, CadastroResposta
 
-5.3 Buscar Usuário por ID
+LoginRequisicao, LoginResposta
 
-GET /usuarios/{id}
+UsuarioCompletarRequest, UsuarioResponse, etc.
 
-Headers:
+entity/
+
+Usuario.java
+
+exception/
+
+ApiException, ErroResposta, GlobalExceptionHandler
+
+logs/
+
+LogRequisicaoInterceptor (logs de request)
+
+repository/
+
+UsuarioRepository.java
+
+security/
+
+SegurancaConfig.java
+
+JwtFiltro.java
+
+JwtServico.java
+
+service/
+
+interfaces + impl/ (AutenticacaoServiceImpl, UsuarioServiceImpl)
+
+AuthApiJavaApplication.java
+
+4) Autenticação (JWT)
+
+Após login bem-sucedido, a API retorna um JWT.
+
+O cliente usa em chamadas protegidas:
 
 Authorization: Bearer <TOKEN>
 
+O sistema é STATELESS:
 
-Response:
+Sem sessão em servidor
 
-{
-"id": 1,
-"nome": "Usuário Teste",
-"email": "teste@email.com"
-}
+Sem cookies
 
-5.4 Criar Usuário Manualmente (uso interno)
+Sem armazenamento de sessão (tudo via token)
 
-POST /usuarios
+5) CORS (Portal Web)
 
-Utilizado pela Gate API ou para criação administrativa.
+Como o portal roda em http://127.0.0.1:5500/5501 (Live Server), a Auth API precisa liberar CORS nessas origens.
 
-Body:
+Arquivos envolvidos (no seu projeto):
 
-{
-"nome": "Visitante",
-"email": "visita@email.com",
-"senha": "abc123"
-}
+config/CorsConfig.java
 
-5.5 Completar Cadastro
+security/SegurancaConfig.java (habilita .cors() no SecurityFilterChain)
 
-PATCH /usuarios/{id}/completar
+6) Endpoints (principais)
+   6.1 Cadastro (Portal)
 
-Utilizado quando o usuário foi criado parcialmente.
+POST /auth/cadastrar (público)
 
 Body:
 
+{ "nome": "Usuário Teste", "email": "teste@email.com", "senha": "123" }
+
+
+Resposta (exemplo):
+
+{ "mensagem": "Usuário criado com sucesso!", "id": 1 }
+
+6.2 Login (Portal)
+
+POST /auth/login (público)
+
+Body:
+
+{ "email": "teste@email.com", "senha": "123" }
+
+
+Resposta (exemplo):
+
 {
-"nome": "Nome atualizado"
+"token": "eyJhbGciOiJIUzI1NiJ9....",
+"email": "teste@email.com",
+"role": "USER"
 }
 
-6. Segurança (Spring Security)
+6.3 Buscar usuário por ID
 
-Rotas públicas: /auth/**
+GET /usuarios/{id} (protegido)
+
+Header:
+Authorization: Bearer <TOKEN>
+
+Resposta:
+
+{ "id": 1, "nome": "Usuário Teste", "email": "teste@email.com" }
+
+6.4 Buscar usuário por e-mail (usado pelo portal)
+
+GET /usuarios/por-email?email=... (protegido — conforme sua config atual)
+
+Header:
+Authorization: Bearer <TOKEN>
+
+Resposta:
+
+{ "id": 1, "nome": "Usuário Teste", "email": "teste@email.com" }
+
+
+Esse endpoint é usado no fluxo de completar cadastro do portal para descobrir o id pelo e-mail.
+
+6.5 Completar cadastro
+
+PATCH /usuarios/{id}/completar (protegido)
+
+Body:
+
+{ "nome": "Nome Atualizado", "senha": "NovaSenha123" }
+
+
+Resposta (exemplo):
+
+{ "mensagem": "Cadastro completado com sucesso!" }
+
+7) Segurança (Spring Security)
+
+Rotas públicas:
+
+/auth/login
+
+/auth/cadastrar
+
+Swagger/OpenAPI (conforme config)
+
+Rotas protegidas:
+
+/usuarios/** (GET/PATCH, etc.)
 
 JWT validado via JwtFiltro
 
-Sistema stateless
+SessionCreationPolicy.STATELESS
 
-Sessões desativadas
+8) Senhas (BCrypt)
 
-Cookies não utilizados
+Senha nunca é armazenada em texto puro.
 
-7. Senhas (BCrypt)
-
-As senhas não são armazenadas em texto.
-No cadastro:
+No cadastro/completar:
 
 passwordEncoder.encode(senha)
-
-
-Salva no banco como hash irreversível, ex.:
-
-$2a$10$Gh9D....
-
 
 No login:
 
 passwordEncoder.matches(senhaDigitada, senhaHash)
 
+9) Banco de Dados (PostgreSQL)
 
-Nenhum cenário retorna a senha original.
+Banco típico: authdb
 
-8. Banco de Dados (PostgreSQL)
-
-Tabela criada automaticamente pelo JPA:
-
+Tabela principal:
 usuarios
-├─ id (PK)
-├─ nome
-├─ email (unique)
-└─ senha (hash bCrypt)
 
-9. Configuração — application.properties
-   spring.application.name=auth-api-java
+id (PK)
+
+nome
+
+email (unique)
+
+senha (hash BCrypt)
+
+(opcional) role/perfil (se você persistir o perfil)
+
+10) Configuração (application.properties)
+
+Exemplo:
 
 spring.datasource.url=jdbc:postgresql://localhost:5432/authdb
 spring.datasource.username=postgres
 spring.datasource.password=postgres
-spring.datasource.driver-class-name=org.postgresql.Driver
 
 spring.jpa.hibernate.ddl-auto=update
 spring.jpa.show-sql=true
 
+jwt.secret=...
+jwt.expiration=3600000
+
 server.port=8081
 
-10. Documentação Swagger
+11) Swagger / OpenAPI
 
-Endpoints disponíveis em:
+Swagger UI:
 
 http://localhost:8081/swagger-ui/index.html
 
-
-JSON OpenAPI:
+OpenAPI JSON:
 
 http://localhost:8081/v3/api-docs
 
-11. Como executar localmente
+12) Como executar localmente
 
 Criar banco:
 
 CREATE DATABASE authdb;
 
 
-Ajustar usuário/senha no application.properties
+Configurar application.properties
 
-Rodar:
+Rodar no IntelliJ:
 
-Abrir o projeto no IntelliJ
+Executar AuthApiJavaApplication
 
-Executar a classe AuthApiJavaApplication
-
-12. Testes via Postman
-    Fluxo completo recomendado:
-
-Cadastro
+13) Teste rápido (fluxo recomendado)
 
 POST /auth/cadastrar
 
+POST /auth/login → pegar token
 
-Login
+GET /usuarios/por-email?email=... com Bearer
 
-POST /auth/login
+PATCH /usuarios/{id}/completar com Bearer
 
+14) Status do Microserviço (MVP)
 
-Copiar o token recebido.
+Cadastro: ✅ OK
 
-Consultar usuário:
+Login: ✅ OK
 
-GET /usuarios/{id}
-Authorization: Bearer <TOKEN>
+JWT: ✅ OK
 
-13. Status do Microserviço
+Proteção de rotas: ✅ OK
 
-Cadastro: OK
+Buscar por e-mail: ✅ OK
 
-Login: OK
+Completar cadastro: ✅ OK
 
-JWT: OK
+Swagger: ✅ OK
 
-Busca: OK
+CORS com portal: ✅ OK (dependente da origem/portas configuradas)
 
-Completar cadastro: OK
+15) Desenvolvido por
 
-Proteção de rotas: OK
-
-Swagger: OK
-
-14. Futuras Melhorias
-
-Refresh Token
-
-Perfis de acesso (ADMIN / ORGANIZADOR / PORTEIRO / USUARIO)
-
-Redefinição de senha
-
-2FA / OTP
-
-Expiração dinâmica por perfil
-
-Logout server-side
-
-Rate limiting
-
-15. Desenvolvido por
-
-Matheus Vargas — Backend Java Spring Boot / Auth Service
+Matheus Vargas — Auth API (Java Spring Boot + PostgreSQL + JWT + Spring Security)

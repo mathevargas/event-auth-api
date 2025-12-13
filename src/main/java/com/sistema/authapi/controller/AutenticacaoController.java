@@ -4,6 +4,7 @@ import com.sistema.authapi.dto.CadastroRequisicao;
 import com.sistema.authapi.dto.CadastroResposta;
 import com.sistema.authapi.dto.LoginRequisicao;
 import com.sistema.authapi.dto.LoginResposta;
+import com.sistema.authapi.dto.AtivarRequisicao;
 import com.sistema.authapi.service.AutenticacaoService;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,4 +27,11 @@ public class AutenticacaoController {
     public LoginResposta login(@RequestBody LoginRequisicao requisicao) {
         return autenticacaoService.login(requisicao);
     }
+
+
+@PostMapping("/ativar")
+public LoginResposta ativar(@RequestBody AtivarRequisicao requisicao) {
+    return autenticacaoService.ativar(requisicao);
+}
+
 }

@@ -10,4 +10,6 @@ public interface AutenticacaoService {
     CadastroResposta cadastrar(CadastroRequisicao requisicao);
 
     LoginResposta login(LoginRequisicao requisicao);
+
+    LoginResposta ativar(com.sistema.authapi.dto.AtivarRequisicao requisicao);
 }

@@ -25,35 +25,38 @@ public class SegurancaConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
-
-                .sessionManagement(sess ->
-                        sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-                )
+                .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 .authorizeHttpRequests(auth -> auth
-                        // ROTAS PÚBLICAS
+                        // ✅ CORS preflight (obrigatório)
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                        // PÚBLICAS
                         .requestMatchers("/auth/cadastrar").permitAll()
                         .requestMatchers("/auth/login").permitAll()
+                        .requestMatchers("/auth/ativar").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/usuarios").permitAll()
 
-                        // 🔓 ENDPOINT NOVO — usado pela GATE API
-                        .requestMatchers("/usuarios/offline").permitAll()
+                        // ✅ completar cadastro sem token
+                        .requestMatchers(HttpMethod.GET, "/usuarios/por-email").permitAll()
+                        .requestMatchers(HttpMethod.PATCH, "/usuarios/*/completar").permitAll()
 
-                        // SWAGGER / OPENAPI
+                        // gate offline
+                        .requestMatchers(HttpMethod.POST, "/usuarios/offline/**").hasAnyRole("ADMIN","PORTEIRO")
+
+                        // swagger
                         .requestMatchers("/v3/api-docs/**").permitAll()
                         .requestMatchers("/swagger-ui/**").permitAll()
                         .requestMatchers("/swagger-ui.html").permitAll()
                         .requestMatchers("/swagger-resources/**").permitAll()
                         .requestMatchers("/webjars/**").permitAll()
 
-                        // ROTAS DO USUÁRIO – PRECISAM TOKEN
+                        // restante protegido
                         .requestMatchers(HttpMethod.GET, "/usuarios/**").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/usuarios/**").authenticated()
-
-                        // QUALQUER OUTRA REQUISIÇÃO → PROTEGIDA
                         .anyRequest().authenticated()
                 )
 
-                // FILTRO JWT
                 .addFilterBefore(jwtFiltro, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
